@@ -1,7 +1,6 @@
 import json
 import unittest
 from types import SimpleNamespace
-from unittest.mock import patch
 
 import torch
 
@@ -9,6 +8,7 @@ from sglang.srt.arg_groups.model_override_base import resolving_view
 from sglang.srt.arg_groups.serving_hook import handle_watermark_config
 from sglang.srt.arg_groups.validation_hook import check_watermark_server_args
 from sglang.srt.environ import envs
+from sglang.srt.runtime_context import override_platform
 from sglang.srt.sampling.sampling_batch_info import SamplingBatchInfo, SamplingFacts
 from sglang.srt.sampling.sampling_params import TOP_K_ALL, SamplingParams
 from sglang.srt.sampling.verify_accept import BlockAccept
@@ -37,8 +37,8 @@ def _resolve(watermark_config, **kwargs):
         watermark_config=json.dumps(watermark_config),
         **kwargs,
     )
-    with patch.object(adapter, "is_cuda", return_value=True):
-        handle_watermark_config(args)
+    handle_watermark_config(args)
+    with override_platform(is_cuda=True):
         check_watermark_server_args(args)
     return resolving_view(args)
 

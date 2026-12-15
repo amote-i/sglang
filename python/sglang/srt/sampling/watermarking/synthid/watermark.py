@@ -175,7 +175,7 @@ class SynthIDWatermark:
             logits,
             k=min(self.config.num_candidates, logits.shape[-1]),
             dim=-1,
-            sorted=False,
+            sorted=True,  # NPU topk rejects sorted=False.
         )
 
     def _tournament(

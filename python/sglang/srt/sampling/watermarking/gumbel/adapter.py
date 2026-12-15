@@ -339,40 +339,19 @@ class GumbelVerify(VerifyWatermark):
             custom_mask = self.state.chain_mask(draft_token_num)[:batch_size].reshape(
                 -1
             )
-        if logits.is_cuda:
-            context_hashes, selected = self.state.force_speculative_from_tree(
-                logits=logits,
-                req_pool_indices=req_pool_indices,
-                draft_tokens=draft_tokens,
-                custom_mask=custom_mask,
-                positions=positions,
-                sampling_info=sampling_info,
-                draft_token_num=draft_token_num,
-                full_mask=verify_rows.full_mask,
-                keys=self.rows.keys,
-                context_windows=self.rows.context_windows,
-                watermark_enabled=self.rows.enabled,
-            )
-        else:
-            contexts, context_lengths = self.state.speculative_contexts(
-                req_pool_indices=req_pool_indices,
-                draft_tokens=draft_tokens,
-                custom_mask=custom_mask,
-                positions=positions,
-                draft_token_num=draft_token_num,
-                full_mask=verify_rows.full_mask,
-                context_windows=self.rows.context_windows,
-            )
-            context_hashes, selected = self.state.force_speculative(
-                logits=logits,
-                req_pool_indices=req_pool_indices,
-                contexts=contexts,
-                context_lengths=context_lengths,
-                sampling_info=sampling_info,
-                draft_token_num=draft_token_num,
-                keys=self.rows.keys,
-                watermark_enabled=self.rows.enabled,
-            )
+        context_hashes, selected = self.state.force_speculative_from_tree(
+            logits=logits,
+            req_pool_indices=req_pool_indices,
+            draft_tokens=draft_tokens,
+            custom_mask=custom_mask,
+            positions=positions,
+            sampling_info=sampling_info,
+            draft_token_num=draft_token_num,
+            full_mask=verify_rows.full_mask,
+            keys=self.rows.keys,
+            context_windows=self.rows.context_windows,
+            watermark_enabled=self.rows.enabled,
+        )
         self._forced = (req_pool_indices, context_hashes, selected)
         return logits
 

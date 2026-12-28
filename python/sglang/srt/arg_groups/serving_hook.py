@@ -945,6 +945,13 @@ def handle_multimodal_feature_transport(server_args: Any):
             raise ValueError(
                 "--mm-feature-transport=npu_ipc only supports a single node."
             )
+        if cfg.tokenizer_worker_num != 1:
+            raise ValueError(
+                "--mm-feature-transport=npu_ipc requires a single tokenizer worker "
+                f"(got --tokenizer-worker-num {cfg.tokenizer_worker_num}): the NPU "
+                "IPC pool must outlive the scheduler mappings that cache it. "
+                "Use --mm-feature-transport=cpu or --tokenizer-worker-num 1."
+            )
 
         pool_budget_mb = envs.SGLANG_MM_FEATURE_CACHE_MB.get()
         logger.info(

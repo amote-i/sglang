@@ -266,7 +266,7 @@ class Mm(msgspec.Struct):
                 "Unset uses cpu except for validated multi-node GB200/GB300 MNNVL models, "
                 "which use cuda_vmm when an IMEX channel is available. Select cuda_ipc "
                 "explicitly for single-node GPU transport, or npu_ipc for single-node "
-                "NPU transport. Device transports reserve "
+                "NPU transport with a single tokenizer worker. Device transports reserve "
                 "SGLANG_MM_FEATURE_CACHE_MB (default 1024 MiB) on the base device and fall "
                 "back to CPU transport when the pool is full."
             ),

@@ -1626,6 +1626,31 @@ class TestMultimodalFeatureTransport(CustomTestCase):
         with self.assertRaisesRegex(ValueError, "requires NVIDIA CUDA"):
             handle_multimodal_feature_transport(server_args)
 
+    @override_platform(is_npu=True)
+    def test_npu_ipc_requires_single_tokenizer_worker(self):
+        server_args = ServerArgs(
+            model_path="dummy",
+            mm_feature_transport="npu_ipc",
+            tokenizer_worker_num=2,
+        )
+
+        with self.assertRaisesRegex(ValueError, "single tokenizer worker"):
+            handle_multimodal_feature_transport(server_args)
+
+    @override_platform(is_npu=True)
+    def test_npu_ipc_accepts_single_tokenizer_worker(self):
+        server_args = ServerArgs(
+            model_path="dummy",
+            mm_feature_transport="npu_ipc",
+            tokenizer_worker_num=1,
+        )
+
+        handle_multimodal_feature_transport(server_args)
+
+        self.assertEqual(
+            resolution_result(server_args, "mm_feature_transport"), "npu_ipc"
+        )
+
     @override_platform(is_cuda=True)
     def test_cuda_vmm_is_explicit_and_uses_shared_budget(self):
         server_args = ServerArgs(

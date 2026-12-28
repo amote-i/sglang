@@ -50,8 +50,8 @@ class MultimodalFeatureTransport:
         self.keep_mm_features_on_device = keeps_mm_features_on_device(
             self.mm_feature_transport
         )
-        # NPU IPC handles cannot be reopened: torch_npu decrements the handle's
-        # refcount on close but never increments it on open, so cache mappings.
+        # torch_npu never increments the receiver refcount, so cache mappings;
+        # the producer pool must outlive them, so npu_ipc allows one tokenizer worker.
         self.use_ipc_pool_handle_cache = self.use_cuda_ipc and (
             envs.SGLANG_USE_IPC_POOL_HANDLE_CACHE.get()
             or self.mm_feature_transport == "npu_ipc"

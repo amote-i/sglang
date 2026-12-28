@@ -45,7 +45,7 @@ from sglang.srt.multimodal.token_space_mm_process.serving_spec import (
 )
 from sglang.srt.multimodal.transport.feature_transport import MultimodalFeatureTransport
 from sglang.srt.runtime_context import get_exec, get_mm, get_serving
-from sglang.srt.utils import is_cuda, is_cuda_alike
+from sglang.srt.utils import is_cuda, is_cuda_alike, is_npu
 
 # MultimodalProcessorOutput token-ID field -> mm_token_expansion_params key.
 _OUTPUT_TOKEN_ID_PARAMS = {
@@ -168,8 +168,11 @@ class TokenSpaceSGLangProcessor:
             _processor,
             processor_config=processor_config,
             item_feature_cache=self.mm_preprocess_cache,
-            # nvJPEG and GPU video decode use bare "cuda", cuda:0 on a pool thread.
-            worker_thread_device=server_args.base_gpu_id if is_cuda_alike() else None,
+            worker_thread_device=(
+                torch.device("npu", server_args.base_gpu_id)
+                if is_npu()
+                else (server_args.base_gpu_id if is_cuda_alike() else None)
+            ),
         )
         # The tokenizer manager sets pad values through it.
         self.hash_executor = MultimodalHashExecutor()
@@ -387,7 +390,7 @@ class TokenSpaceSGLangProcessor:
         if "_gpu_mm_request_gate" in self.__dict__:
             return self.__dict__["_gpu_mm_request_gate"]
         if (
-            not is_cuda_alike()
+            not (is_cuda_alike() or is_npu())
             or "_core" not in self.__dict__
             or "_feature_transport" not in self.__dict__
         ):
@@ -411,7 +414,7 @@ class TokenSpaceSGLangProcessor:
         if gate is None:
             yield
             return
-        async with gate.slot(enable_idle_trim=enable_idle_trim):
+        async with gate.slot(enable_idle_trim=enable_idle_trim and is_cuda_alike()):
             yield
 
     def shutdown(self) -> None:

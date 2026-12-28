@@ -139,20 +139,26 @@ class TokenSpaceProcessor(MultimodalProcessorMixin):
             self._item_feature_cache.shutdown()
 
     def _worker_thread_initializer(self):
-        # Media decodes and preprocesses on device "cuda", which a new thread
-        # resolves to cuda:0 whatever device the caller's rank selected.
         if self._worker_thread_device is None:
             return None
-        return functools.partial(torch.cuda.set_device, self._worker_thread_device)
+        device_module = (
+            torch.get_device_module(self._worker_thread_device)
+            if isinstance(self._worker_thread_device, torch.device)
+            else torch.cuda
+        )
+        return functools.partial(device_module.set_device, self._worker_thread_device)
 
     async def _run_mm_processor(self, function, **kwargs):
-        # Without a worker pool the function runs inline on the caller's thread,
-        # where bare "cuda" (e.g. video frame decode) is still cuda:0.
         if (
             self.mm_processor_executor is None
             and self._worker_thread_device is not None
         ):
-            with torch.cuda.device(self._worker_thread_device):
+            device_module = (
+                torch.get_device_module(self._worker_thread_device)
+                if isinstance(self._worker_thread_device, torch.device)
+                else torch.cuda
+            )
+            with device_module.device(self._worker_thread_device):
                 return function(processor=self._processor, **kwargs)
         return await super()._run_mm_processor(function, **kwargs)
 

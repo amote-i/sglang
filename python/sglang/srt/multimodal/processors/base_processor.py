@@ -74,7 +74,7 @@ from sglang.srt.runtime_context import (
     get_mm,
     get_serving,
 )
-from sglang.srt.utils import envs, is_cuda_alike, logger
+from sglang.srt.utils import envs, is_cuda_alike, is_npu, logger
 from sglang.srt.utils.device import get_device_sm, is_cuda
 from sglang.srt.utils.process import kill_itself_when_parent_died
 
@@ -513,7 +513,7 @@ class BaseMultimodalProcessor(MultimodalProcessorMixin, ABC):
         if "_gpu_mm_request_gate" in self.__dict__:
             return self.__dict__["_gpu_mm_request_gate"]
         if (
-            not is_cuda_alike()
+            not (is_cuda_alike() or is_npu())
             or "_processor" not in self.__dict__
             or "_feature_transport" not in self.__dict__
         ):
@@ -537,11 +537,11 @@ class BaseMultimodalProcessor(MultimodalProcessorMixin, ABC):
         if gate is None:
             yield
             return
-        async with gate.slot(enable_idle_trim=enable_idle_trim):
+        async with gate.slot(enable_idle_trim=enable_idle_trim and is_cuda_alike()):
             yield
 
     def _worker_task_setup(self):
-        if not is_cuda_alike():
+        if not (is_cuda_alike() or is_npu()):
             return None
         thread = _PoolThreadState()
 
@@ -554,11 +554,9 @@ class BaseMultimodalProcessor(MultimodalProcessorMixin, ABC):
         return select_base_gpu_once
 
     def _select_base_gpu(self):
-        # nvJPEG, GPU video decode and preprocessing use bare "cuda", cuda:0 on a
-        # pool thread. set_device opens a CUDA context, so tasks submitted CPU-only
-        # and processors that decode nothing on the GPU skip it.
         if self._decodes_media_on_gpu():
-            torch.cuda.set_device(self.server_args.base_gpu_id)
+            device_module = torch.npu if is_npu() else torch.cuda
+            device_module.set_device(self.server_args.base_gpu_id)
 
     def _decodes_media_on_gpu(self) -> bool:
         # A custom processor (MiMo-V2) may have no HF image or video processor
@@ -577,10 +575,13 @@ class BaseMultimodalProcessor(MultimodalProcessorMixin, ABC):
         )
 
     def _on_base_gpu(self):
-        """Run media work on the GPU this processor's worker threads use."""
-        if not is_cuda_alike() or not self._decodes_media_on_gpu():
+        """Run media work on the accelerator this processor's workers use."""
+        if not (is_cuda_alike() or is_npu()):
             return nullcontext()
-        return torch.cuda.device(self.server_args.base_gpu_id)
+        if not self._decodes_media_on_gpu():
+            return nullcontext()
+        device_module = torch.npu if is_npu() else torch.cuda
+        return device_module.device(self.server_args.base_gpu_id)
 
     def _create_cpu_executor(self) -> concurrent.futures.ProcessPoolExecutor:
         start_method = (

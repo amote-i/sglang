@@ -386,10 +386,16 @@ class TestBaseMultimodalProcessorGpuGate(CustomTestCase):
             preproc_proc = _ConcreteProcessor(competes=True)
             self.assertIsNone(preproc_proc._get_gpu_mm_request_gate())
 
-        # Non-CUDA platforms never allocate a GPU gate.
-        with patch(
-            "sglang.srt.multimodal.processors.base_processor.is_cuda_alike",
-            return_value=False,
+        # Unsupported platforms never allocate a gate.
+        with (
+            patch(
+                "sglang.srt.multimodal.processors.base_processor.is_cuda_alike",
+                return_value=False,
+            ),
+            patch(
+                "sglang.srt.multimodal.processors.base_processor.is_npu",
+                return_value=False,
+            ),
         ):
             non_cuda = _ConcreteProcessor(keep_on_device=True)
             self.assertIsNone(non_cuda._get_gpu_mm_request_gate())

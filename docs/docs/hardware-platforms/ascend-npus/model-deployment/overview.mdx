@@ -1,0 +1,263 @@
+---
+title: "Ascend NPU Deployment Guide"
+metatags:
+  description: "Choose the right Ascend NPU model page, deployment topology, optimization guide, and troubleshooting entry."
+---
+
+Use this page to find the right entry point for deploying a model on Ascend NPU. Tutorials own environment setup and
+runnable commands. Best Practices pages own the full configurations and benchmark tables. This page mirrors a compact
+scenario summary so you can choose the right entry point without reproducing launch flags or full benchmark data.
+
+Most model-specific recipes under Model Deployment target **A3 Series Products** and **950PR/DT Series**. This is
+not a statement that other Ascend products are unsupported. Confirm exact model and feature support in
+[Supported Models](/docs/hardware-platforms/ascend-npus/reference/support_models) and
+[Supported Features](/docs/hardware-platforms/ascend-npus/reference/support_features).
+
+## Start with your task
+
+| I need to… | Start here |
+| --- | --- |
+| Set up the host, driver, container, and SGLang environment | [Installation](/docs/hardware-platforms/ascend-npus/getting-started/installation) |
+| Confirm model support or find a deployment page | [Model Catalog](#model-catalog) · [Supported Models](/docs/hardware-platforms/ascend-npus/reference/support_models) |
+| Run a model through environment setup, weights, and a launch command | The model's **Tutorial** in the [Model Catalog](#model-catalog) |
+| Use a validated card count, topology, quantization, and launch command | A matching benchmarked scenario in the [Model Catalog](#model-catalog) |
+| Understand TP, PP, DP, EP, cards, and dies | [Glossary — Parallelism strategies](/docs/hardware-platforms/ascend-npus/reference/glossary#parallelism-strategies) · [Cards, dies, and parallelism](/docs/hardware-platforms/ascend-npus/reference/glossary#cards-dies-and-parallelism) |
+| Choose a quantization format for a model and hardware combination | [Quantization](/docs/hardware-platforms/ascend-npus/optimization/quantization) · the model's Best Practices page |
+| Tune TPOT, TTFT, throughput, memory, or long-context behavior | [Parameter Tuning — Tuning by Goal](/docs/hardware-platforms/ascend-npus/optimization/parameter_tuning#tuning-by-goal) |
+| Measure performance, validate accuracy, or investigate a bottleneck | [Performance Testing](/docs/hardware-platforms/ascend-npus/evaluation/performance_testing) · [Accuracy Evaluation](/docs/hardware-platforms/ascend-npus/evaluation/accuracy_evaluation) · [Profiling](/docs/hardware-platforms/ascend-npus/optimization/profiling) |
+| Diagnose a startup, runtime, memory, or distributed error | [Troubleshooting and FAQ](/docs/hardware-platforms/ascend-npus/faq) |
+
+## Model Catalog
+
+Use the **Tutorial** for prerequisites, model weights, and a runnable deployment path. The **Low latency** and
+**High throughput** columns link directly to each published configuration and benchmark for that goal on Ascend
+hardware.
+
+Each scenario uses the format *hardware · quantization · cards · topology · dataset · target*:
+
+- **Cards**: `32C` means 32 physical cards.
+- **Hardware**: `A2`, `A3`, and `950` denote the corresponding hardware series.
+- **Topology**: `nPmD` means *n* prefill instances and *m* decode instances.
+- **Short forms**: `BS` is batch size, `CP` is context parallelism, and `prefix` is the prefix-cache hit rate.
+- **Dataset**: input + output, or the source page's image/video notation.
+- **Target**: TPOT or TTFT. A scenario without either value still records a workload but has no single latency target
+  published in its summary table.
+
+If a goal column shows `—`, no scenario for that goal has been published yet.
+
+This table is a quick-start shortlist. Support and validated configurations come from the model pages linked below.
+
+<table className="sg-ascend-deployment-table">
+  <thead>
+    <tr>
+      <th scope="col" style={{width: "12%"}}>Model</th>
+      <th scope="col" style={{width: "10%"}}>Tutorial</th>
+      <th scope="col" style={{width: "39%"}}>Low latency</th>
+      <th scope="col" style={{width: "39%"}}>High throughput</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>DeepSeek-V4.1-Flash</td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/deepseek_v4.1_flash">Tutorial</a></td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>DeepSeek-V4-Flash</td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/deepseek_v4_flash">Tutorial</a></td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_v4_flash#deepseek-v4-flash-w8a8-1p1d-16cards-in128k-out1k-prefix90-20ms">A3 · W8A8 · 16C · 1P1D · 128k+1k (90% prefix) · TPOT 20ms · TTFT 7s</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_v4_flash#deepseek-v4-flash-w8a8-1p1d-16cards-in128k-out1k-prefix90-off-cp-20ms">A3 · W8A8 · 16C · 1P1D (CP off) · 128k+1k (90% prefix) · TPOT 20ms · TTFT 7s</a></td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_v4_flash#deepseek-v4-flash-w8a8-8cards-in8k-out1k-50ms">A3 · W8A8 · 8C · PD Mixed · 8k+1k · TPOT 50ms</a></td>
+    </tr>
+    <tr>
+      <td>DeepSeek-V4-Pro</td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/deepseek_v4_pro">Tutorial</a></td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_v4_pro#deepseek-v4-pro-w4a8-16cards-in128k-out1k-prefix90-20ms">A3 · W4A8 · 16C · PD Mixed · 128k+1k (90% prefix) · TPOT 20ms</a></td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>GLM-5.4</td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/glm_5_4">Tutorial</a></td>
+      <td>—</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>GLM-5.3</td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/glm_5_3">Tutorial</a></td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/glm_5_3#glm-5-3-w8a8-1p1d-32cards-in128k-out1k-prefix90-20ms">A3 · W8A8 · 32C · 1P1D · 128k+1k (90% prefix) · TPOT 20ms</a></td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td>Kimi-K3</td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/kimi_k3">Tutorial</a></td>
+      <td>—</td>
+      <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k3#kimi-k3-w4a8-32cards-mix-in128k-out1-prefill-20s">A3 · W4A8 · 32C · PD Mixed · 128k+1 · TTFT 20s</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k3#kimi-k3-w4a8-32cards-mix-in128k-out1k-decode-prefix-30-0ms">A3 · W4A8 · 32C · PD Mixed · 128k+1k (99% prefix) · TPOT 30.0ms</a></td>
+    </tr>
+  </tbody>
+</table>
+
+
+<Accordion title="More models">
+
+  <table className="sg-ascend-deployment-table">
+    <thead>
+      <tr>
+        <th scope="col" style={{width: "12%"}}>Model</th>
+        <th scope="col" style={{width: "10%"}}>Tutorial</th>
+        <th scope="col" style={{width: "39%"}}>Low latency</th>
+        <th scope="col" style={{width: "39%"}}>High throughput</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>DeepSeek-R1</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/deepseek_r1">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_r1#deepseek-r1-w8a8-2p1d-32cards-in3k5-out1k5-20ms">A3 · W8A8 · 32C · 2P1D · 3.5k+1.5k · TPOT 20ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_r1#deepseek-r1-w8a8-2p1d-32cards-in3k5-out1k-19-0ms">A3 · W8A8 · 32C · 2P1D · 3.5k+1k · TPOT 19.0ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_r1#deepseek-r1-w8a8-2p1d-32cards-in3k9-out1k-19-0ms">A3 · W8A8 · 32C · 2P1D · 3.9k+1k · TPOT 19.0ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_r1#deepseek-r1-w8a8-2p1d-32cards-in6k-out1k6-20-5ms">A3 · W8A8 · 32C · 2P1D · 6k+1.6k · TPOT 20.5ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_r1#deepseek-r1-w4a8-1p1d-16cards-in3k5-out1k5-50ms">A3 · W4A8 · 16C · 1P1D · 3.5k+1.5k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_r1#deepseek-r1-w4a8-8cards-in3k5-out1k5-50ms">A3 · W4A8 · 8C · PD Mixed · 3.5k+1.5k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_r1#deepseek-r1-w8a8-2p1d-32cards-in3k5-out1k5-50ms">A3 · W8A8 · 32C · 2P1D · 3.5k+1.5k · TPOT 50ms</a></td>
+      </tr>
+      <tr>
+        <td>DeepSeek-V3.2</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/deepseek_v3_2">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_v3_2#deepseek-v3-2-w8a8-1p1d-32cards-in128k-out1k-26ms">A3 · W8A8 · 32C · 1P1D · 128k+1k · TPOT 26ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_v3_2#deepseek-v3-2-w8a8-1p1d-32cards-in128k-out1k-bs8">A3 · W8A8 · 32C · 1P1D · 128k+1k · BS8 · TPOT 26ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/deepseek_v3_2#deepseek-v3-2-w8a8-1p1d-32cards-in128k-out1k-bs16">A3 · W8A8 · 32C · 1P1D · 128k+1k · BS16 · TPOT 107ms</a></td>
+      </tr>
+      <tr>
+        <td>GLM-5.1</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/glm_5_1">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/glm_5_1#glm-5-1-w4a8-1p1d-32cards-in65k-out1k5-prefix90-25ms">A3 · W4A8 · 32C · 1P1D · 65k+1.5k (90% prefix) · TPOT 25ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/glm_5_1#glm-5-1-w4a8-16cards-in3k5-out1k5-50ms">A3 · W4A8 · 16C · PD Mixed · 3.5k+1.5k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/glm_5_1#glm-5-1-w4a8-1p1d-32cards-in128k-out1k-56-4ms">A3 · W4A8 · 32C · 1P1D · 128k+1k · TPOT 56.4ms · TTFT 13.1s</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/glm_5_1#glm-5-1-w4a8-3p1d-32cards-in16k-out1k-50ms">A3 · W4A8 · 32C · 3P1D · 16k+1k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/glm_5_1#glm-5-1-w4a8-1p1d-32cards-in64k-out1k-55-2ms">A3 · W4A8 · 32C · 1P1D · 64k+1k · TPOT 55.2ms · TTFT 7.58s</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/glm_5_1#glm-5-1-w4a8-1p1d-32cards-in64k-out1k-50ms">A3 · W4A8 · 32C · 1P1D · 64k+1k · TPOT 50ms</a></td>
+      </tr>
+      <tr>
+        <td>GLM-5.2</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/glm_5_2">Tutorial</a></td>
+        <td>—</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/glm_5_2#glm-5-2-w4a8-3p1d-32cards-in16k-out1k-50ms">A3 · W4A8 · 32C · 3P1D · 16k+1k · TPOT 50ms</a></td>
+      </tr>
+      <tr>
+        <td>GLM-5.3-Flash</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/glm_5_3_flash">Tutorial</a></td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Hy3</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/hy3">Tutorial</a></td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td>Kimi-K2.6</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/kimi_k2_6">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k2_6#kimi-k2-6-w4a8-8cards-in3k5-out1k5-20ms">A3 · W4A8 · 8C · PD Mixed · 3.5k+1.5k · TPOT 20ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k2_6#kimi-k2-6-w4a8-16cards-in64k-out1k-100ms">A3 · W4A8 · 16C · PD Mixed · 64k+1k · TPOT 100ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k2_6#kimi-k2-6-w4a8-1p1d-16cards-in128k-out1k-100ms">A3 · W4A8 · 16C · 1P1D · 128k+1k · TPOT 100ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k2_6#kimi-k2-6-w4a8-1p1d-16cards-in128k-out1k-prefix90-100ms">A3 · W4A8 · 16C · 1P1D · 128k+1k (90% prefix) · TPOT 100ms · TTFT 5s</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k2_6#kimi-k2-6-w4a8-1p1d-16cards-in64k-out1k5-100ms">A3 · W4A8 · 16C · 1P1D · 64k+1.5k · TPOT 100ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k2_6#kimi-k2-6-w4a8-1p1d-16cards-in64k-out1k5-prefix90-100ms">A3 · W4A8 · 16C · 1P1D · 64k+1.5k (90% prefix) · TPOT 100ms · TTFT 3s</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k2_6#kimi-k2-6-w4a8-8cards-in1024x1024-30-out1024-50ms">A3 · W4A8 · 8C · PD Mixed · 1024x1024 (30)+1024 · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k2_6#kimi-k2-6-w4a8-8cards-in1080p-30-out256-50ms">A3 · W4A8 · 8C · PD Mixed · 1080p_30+256 · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/kimi_k2_6#kimi-k2-6-w4a8-8cards-in3k5-out1k5-50ms">A3 · W4A8 · 8C · PD Mixed · 3.5k+1.5k · TPOT 50ms</a></td>
+      </tr>
+      <tr>
+        <td>MiniMax-M2.5</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/minimax_m2_5">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/minimax_m2_5#minimax-m2-5-w8a8-8cards-in128k-out1k-prefix90-24-44ms">A3 · W8A8 · 8C · PD Mixed · 128k+1k (90% prefix) · TPOT 24.44ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/minimax_m2_5#minimax-m2-5-w8a8-8cards-in3k5-out1k5-20ms">A3 · W8A8 · 8C · PD Mixed · 3.5k+1.5k · TPOT 20ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/minimax_m2_5#minimax-m2-5-w8a8-4cards-in32k-out1k-50ms">A3 · W8A8 · 4C · PD Mixed · 32k+1k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/minimax_m2_5#minimax-m2-5-w8a8-4cards-in64k-out1k-prefix90-50ms">A3 · W8A8 · 4C · PD Mixed · 64k+1k (90% prefix) · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/minimax_m2_5#minimax-m2-5-w8a8-8cards-in3k5-out1k5-50ms">A3 · W8A8 · 8C · PD Mixed · 3.5k+1.5k · TPOT 50ms</a></td>
+      </tr>
+      <tr>
+        <td>MiMo-V2-Flash</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/mimo_v2_flash">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/mimo_v2_flash#mimo-v2-flash-1p1d-16cards-in16k-out1k-tpot-20ms">A3 · W8A8 · 16C · 1P1D · 16k+1k · TPOT 20ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/mimo_v2_flash#mimo-v2-flash-1p1d-16cards-in32k-out1k-tpot-20ms">A3 · W8A8 · 16C · 1P1D · 32k+1k · TPOT 20ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/mimo_v2_flash#mimo-v2-flash-1p1d-16cards-in16k-out1-ttft-5s">A3 · W8A8 · 16C · 1P1D · 16k+1 · TTFT 5s</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/mimo_v2_flash#mimo-v2-flash-1p1d-16cards-in32k-out1-ttft-5s">A3 · W8A8 · 16C · 1P1D · 32k+1 · TTFT 5s</a></td>
+      </tr>
+      <tr>
+        <td>MiMo-V2.5-Pro</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/mimo_v2_5_pro">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/mimo_v2_5_pro#mimo-v2-5-pro-mxfp4-1p1d-16cards-950pr/dt-series-in16k-out1k-20ms">950 · MXFP4 · 16C · 1P1D · 16k+1k · TPOT 20ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/mimo_v2_5_pro#mimo-v2-5-pro-mxfp4-1p1d-16cards-950pr/dt-series-in16k-out1-1s">950 · MXFP4 · 16C · 1P1D · 16k+1 · TTFT 1s</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/mimo_v2_5_pro#mimo-v2-5-pro-mxfp4-1p1d-16cards-950pr/dt-series-in16k-out1-3s">950 · MXFP4 · 16C · 1P1D · 16k+1 · TTFT 3s</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/mimo_v2_5_pro#mimo-v2-5-pro-mxfp4-1p1d-16cards-950pr/dt-series-in16k-out1-5s">950 · MXFP4 · 16C · 1P1D · 16k+1 · TTFT 5s</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3-8B</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_8b">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_8b#qwen3-8b-w8a8-1card-in3k5-out1k5-5ms">A3 · W8A8 · 1C · PD Mixed · 3.5k+1.5k · TPOT 5ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_8b#qwen3-8b-w8a8-1card-in6k-out1k5-bs16">A3 · W8A8 · 1C · PD Mixed · 6k+1.5k · BS16 · TPOT 11.79ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_8b#qwen3-8b-w8a8-1card-in3k5-out1k5-37ms">A3 · W8A8 · 1C · PD Mixed · 3.5k+1.5k · TPOT 37ms</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3-32B</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_32b">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_32b#qwen3-32b-bf16-8cards-in18k-out4k-6ms">A3 · BF16 · 8C · PD Mixed · 18k+4k · TPOT 6ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_32b#qwen3-32b-w8a8-2cards-in3k5-out1k5-50ms">A3 · W8A8 · 2C · PD Mixed · 3.5k+1.5k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_32b#qwen3-32b-w8a8-4cards-in3k5-out1k5-55ms-a2-series">A2 · W8A8 · 4C · PD Mixed · 3.5k+1.5k · TPOT 55ms</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3-30B-A3B</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_30b_a3b">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_30b_a3b#qwen3-30b-a3b-w8a8-1card-in3k5-out1k5-10ms">A3 · W8A8 · 1C · PD Mixed · 3.5k+1.5k · TPOT 10ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_30b_a3b#qwen3-30b-a3b-w8a8-1card-in6k-out1k5-bs16">A3 · W8A8 · 1C · PD Mixed · 6k+1.5k · BS16 · TPOT 10.25ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_30b_a3b#qwen3-30b-a3b-bf16-1card-in1k-out100">A3 · BF16 · 1C · PD Mixed · 1k+100 · TPOT 10000ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_30b_a3b#qwen3-30b-a3b-w8a8-1card-in3k5-out1k5-50ms">A3 · W8A8 · 1C · PD Mixed · 3.5k+1.5k · TPOT 50ms</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3-235B-A22B</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_235b_a22b">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_235b_a22b#qwen3-235b-a22b-bf16-8cards-in11k-out1k5-8ms">A3 · BF16 · 8C · PD Mixed · 11k+1.5k · TPOT 8ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_235b_a22b#qwen3-235b-a22b-w8a8-8cards-in3k5-out1k5-50-1ms">A3 · W8A8 · 8C · PD Mixed · 3.5k+1.5k · TPOT 50.1ms</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3.5-35B-A3B</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_5_35b_a3b">Tutorial</a></td>
+        <td>—</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_35b_a3b#qwen3-5-35b-a3b-4cards-in2k-out32k">A3 · BF16 · 4C · PD Mixed · 2k+32k</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3.5-122B</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_5_122b">Tutorial</a></td>
+        <td>—</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_122b#qwen3-5-122b-4cards-in2k-out32k">A3 · BF16 · 4C · PD Mixed · 2k+32k</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3.5-397B-A17B</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_5_397b">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_397b#qwen3-5-397b-a17b-w4a8-8cards-in128k-out1k-20ms">A3 · W4A8 · 8C · PD Mixed · 128k+1k · TPOT 20ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_397b#qwen3-5-397b-a17b-w4a8-8cards-in16k-out1k-20ms">A3 · W4A8 · 8C · PD Mixed · 16k+1k · TPOT 20ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_397b#qwen3-5-397b-a17b-w4a8-8cards-in3k5-out1k5-22-2ms">A3 · W4A8 · 8C · PD Mixed · 3.5k+1.5k · TPOT 22.2ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_397b#qwen3-5-397b-a17b-w4a8-8cards-in64k-out1k-20ms">A3 · W4A8 · 8C · PD Mixed · 64k+1k · TPOT 20ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_397b#qwen3-5-397b-a17b-w4a8-8cards-in128k-out1k-50ms">A3 · W4A8 · 8C · PD Mixed · 128k+1k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_397b#qwen3-5-397b-a17b-w4a8-8cards-in128k-out1k-prefix90-50ms">A3 · W4A8 · 8C · PD Mixed · 128k+1k (90% prefix) · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_397b#qwen3-5-397b-a17b-w4a8-8cards-in16k-out1k-50ms">A3 · W4A8 · 8C · PD Mixed · 16k+1k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_397b#qwen3-5-397b-a17b-w4a8-8cards-in3k5-out1k5-50ms">A3 · W4A8 · 8C · PD Mixed · 3.5k+1.5k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_397b#qwen3-5-397b-a17b-w4a8-8cards-in64k-out1k-50ms">A3 · W4A8 · 8C · PD Mixed · 64k+1k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_5_397b#qwen3-5-397b-a17b-w4a8-8cards-in64k-out1k-prefix90-50ms">A3 · W4A8 · 8C · PD Mixed · 64k+1k (90% prefix) · TPOT 50ms</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3.6-27B</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_6_27b">Tutorial</a></td>
+        <td>—</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_27b#qwen3-6-27b-1card-in1024x1024-30-out1024-50ms">A3 · BF16 · 1C · PD Mixed · 1024x1024 (30)+1024 · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_27b#qwen3-6-27b-1card-in1080p-30-out256-50ms">A3 · BF16 · 1C · PD Mixed · 1080p_30+256 · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_27b#qwen3-6-27b-1card-in64k-out1k-prefix90-50ms">A3 · BF16 · 1C · PD Mixed · 64k+1k (90% prefix) · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_27b#qwen3-6-27b-w8a8-1card-in3k5-out1k5-50ms">A3 · W8A8 · 1C · PD Mixed · 3.5k+1.5k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_27b#qwen3-6-27b-w8a8-1card-in64k-out1k-50ms">A3 · W8A8 · 1C · PD Mixed · 64k+1k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_27b#qwen3-6-27b-w8a8-2cards-in128k-out1k-50ms">A3 · W8A8 · 2C · PD Mixed · 128k+1k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_27b#qwen3-6-27b-w8a8-2cards-in16k-out1k-50ms">A3 · W8A8 · 2C · PD Mixed · 16k+1k · TPOT 50ms</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3.6-35B-A3B</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_6_35b_a3b">Tutorial</a></td>
+        <td>—</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_35b_a3b#qwen3-6-35b-a3b-1card-in1024x1024-30-out1024-50ms">A3 · BF16 · 1C · PD Mixed · 1024x1024 (30)+1024 · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_35b_a3b#qwen3-6-35b-a3b-1card-in1080p-30-out256-50ms">A3 · BF16 · 1C · PD Mixed · 1080p_30+256 · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_35b_a3b#qwen3-6-35b-a3b-1card-in128k-out1k-50ms">A3 · BF16 · 1C · PD Mixed · 128k+1k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_35b_a3b#qwen3-6-35b-a3b-1card-in128k-out1k-prefix90-50ms">A3 · BF16 · 1C · PD Mixed · 128k+1k (90% prefix) · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_35b_a3b#qwen3-6-35b-a3b-1card-in3k5-out1k5-50ms">A3 · BF16 · 1C · PD Mixed · 3.5k+1.5k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_35b_a3b#qwen3-6-35b-a3b-1card-in64k-out1k-50ms">A3 · BF16 · 1C · PD Mixed · 64k+1k · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_35b_a3b#qwen3-6-35b-a3b-1card-in64k-out1k-prefix90-50ms">A3 · BF16 · 1C · PD Mixed · 64k+1k (90% prefix) · TPOT 50ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_6_35b_a3b#qwen3-6-35b-a3b-2cards-in984k-out1k-40-91ms">A3 · BF16 · 2C · PD Mixed · 984k+1k · TPOT 40.91ms</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3-Next-80B-A3B-Instruct</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_next_80b_a3b_instruct">Tutorial</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_next_80b_a3b_instruct#qwen3-next-80b-a3b-instruct-w8a8-1card-in3k5-out1k5-20ms">A3 · W8A8 · 1C · PD Mixed · 3.5k+1.5k · TPOT 20ms</a><br /><br /><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_next_80b_a3b_instruct#qwen3-next-80b-a3b-instruct-w8a8-2cards-in6k-out1k5-bs16">A3 · W8A8 · 2C · PD Mixed · 6k+1.5k · BS16 · TPOT 15.62ms</a></td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/best-practices/qwen3_next_80b_a3b_instruct#qwen3-next-80b-a3b-instruct-w8a8-2cards-in3k5-out1k5-50ms">A3 · W8A8 · 2C · PD Mixed · 3.5k+1.5k · TPOT 50ms</a></td>
+      </tr>
+      <tr>
+        <td>Qwen3.8-Max</td>
+        <td><a href="/docs/hardware-platforms/ascend-npus/model-deployment/tutorials/qwen3_8_max">Tutorial</a></td>
+        <td>—</td>
+        <td>—</td>
+      </tr>
+    </tbody>
+  </table>
+
+
+</Accordion>
+
+## Make deployment decisions
+
+Start from a matching scenario above. Match its hardware, checkpoint and quantization, deployment topology, card count,
+request-length distribution, and target latency or throughput. Do not copy individual flags from unrelated scenarios
+or GPU deployments.
+
+The two PD topologies are defined in the
+[Glossary — Prefill-Decode disaggregation](/docs/hardware-platforms/ascend-npus/reference/glossary#prefill-decode-pd-disaggregation):
+
+- **PD Mixed** keeps prefill and decode in one deployment instance. Start here when a published mixed recipe matches
+  the workload and the prefill/decode capacity does not need to scale separately.
+- **PD Disaggregation** runs prefill and decode as separate instances. Use it only when independent scaling is needed
+  and the model page provides a matching configuration, including its network, KV transfer, and role-specific flags.
+  Total cards do not determine a single `--tp-size`; calculate each role separately using the
+  [cards, dies, and parallelism formula](/docs/hardware-platforms/ascend-npus/reference/glossary#cards-dies-and-parallelism).
+
+Speculative decoding is an optimization that can be combined with either topology, not a third deployment mode.
+Enable it only for a supported model and workload, then measure the effect with
+[Parameter Tuning — Speculative decoding and quantization](/docs/hardware-platforms/ascend-npus/optimization/parameter_tuning#speculative-decoding-and-quantization)
+and the model's Best Practices page.

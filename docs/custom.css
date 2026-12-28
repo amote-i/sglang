@@ -386,6 +386,19 @@
   font-weight: 500;
 }
 
+/* Ascend model catalog: inherit the shared prose table style, but keep its first column compact. */
+.prose table.sg-ascend-deployment-table:not(.sg-bench-table):not(.not-prose table) {
+  table-layout: fixed !important;
+}
+
+.prose table.sg-ascend-deployment-table:not(.sg-bench-table):not(.not-prose table):has(tr > :nth-child(3)):not(:has(tr > :nth-child(5))) :is(th, td):first-child {
+  min-width: 0 !important;
+}
+
+.prose table.sg-ascend-deployment-table:not(.sg-bench-table):not(.not-prose table) tbody td {
+  vertical-align: middle;
+}
+
 /* Wide tables fade at an edge only while columns are hidden past it. The scrollbar sits at the foot
    of the table, often thousands of pixels below the fold, so the edge carries the cue. */
 @property --sg-edge-l { syntax: "<length>"; inherits: false; initial-value: 0px; }

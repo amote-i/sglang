@@ -869,7 +869,11 @@ def handle_multimodal_feature_transport(server_args: Any):
         else:
             requested_transport = "cpu"
 
-    if cfg.encoder_only and requested_transport in ("cuda_ipc", "cuda_vmm"):
+    if cfg.encoder_only and requested_transport in (
+        "cuda_ipc",
+        "cuda_vmm",
+        "npu_ipc",
+    ):
         logger.warning(
             "--mm-feature-transport=%s does not control encoder-only "
             "output transfer; using cpu for this inactive transport. Select "
@@ -925,12 +929,36 @@ def handle_multimodal_feature_transport(server_args: Any):
     if cfg.enable_broadcast_mm_inputs_process and requested_transport in (
         "cuda_ipc",
         "cuda_vmm",
+        "npu_ipc",
     ):
         raise ValueError(
             f"--enable-broadcast-mm-inputs-process cannot be combined with "
             f"--mm-feature-transport={requested_transport} because each rank "
-            f"must open and acknowledge its local GPU transport proxies. "
+            f"must open and acknowledge its local accelerator transport proxies. "
             f"Pass --mm-feature-transport=cpu to use entry-rank broadcast."
+        )
+
+    if requested_transport == "npu_ipc":
+        if not get_platform().is_npu:
+            raise ValueError("--mm-feature-transport=npu_ipc requires an NPU device.")
+        if cfg.nnodes != 1:
+            raise ValueError(
+                "--mm-feature-transport=npu_ipc only supports a single node."
+            )
+
+        pool_budget_mb = envs.SGLANG_MM_FEATURE_CACHE_MB.get()
+        logger.info(
+            "Using NPU IPC for multimodal features: reserving up to %d MiB "
+            "on base NPU %d across %d tokenizer worker(s). This reduces KV "
+            "cache headroom; a full pool falls back to CPU transport.",
+            pool_budget_mb,
+            cfg.base_gpu_id,
+            cfg.tokenizer_worker_num,
+        )
+        logger.info(
+            "NPU IPC pool-handle caching is required and always enabled "
+            "(SGLANG_USE_IPC_POOL_HANDLE_CACHE=0 has no effect on NPU): it "
+            "reuses consumer mappings to the existing bounded pool."
         )
 
     declare_resolution(

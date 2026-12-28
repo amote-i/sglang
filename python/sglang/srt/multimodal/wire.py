@@ -141,6 +141,7 @@ class LocalDecoder(MediaDecoder):
             obj._init_stream_ordered_consumer(**{k: state[k] for k in _IPC_FIELDS[:-1]})
             obj.proxy_state = state["proxy_state"]
             obj.reconstruct_tensor = obj._pool_storage = obj._borrowed_storage = None
+            obj._borrowed_pool_bytes = None
             obj._borrowed_base_address = obj._borrowed_device_id = None
             return obj
         return super().unpack_special(tag, args)
